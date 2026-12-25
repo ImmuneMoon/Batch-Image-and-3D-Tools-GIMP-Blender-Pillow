@@ -51,6 +51,8 @@ Throughout, replace:
 | `C:\Tools\image-jobs` | wherever you keep your scripts |
 | `<version>` | the version number in your install folder's name, such as `5.2` |
 
+To get a folder's full path, open it in File Explorer, click in the address bar at the top, and press **Ctrl+C** to copy it.
+
 ## Contents
 
 1. [Which Tool for Which Job](#1-which-tool-for-which-job)
@@ -113,6 +115,11 @@ for src in sorted(SRC.glob("*.png")):
 To delete an output and redo it, delete the file in `OUT` and run the script again.
 
 > **Extra safety on Windows:** mark the originals read-only, so a mistake fails instead of overwriting them. In Command Prompt: `attrib +r "<your-folder>\originals\*"`. Use `attrib -r` to undo it.
+>
+> To open Command Prompt, press the **Windows key**, type `cmd`, and press **Enter**. `attrib` changes a file's settings: `+r` turns read-only on, `-r` turns it off, and the `*` at the end of the path means every file in that folder.
+> - **Went well:** it prints nothing and returns to the prompt.
+> - **A line starting `File not found` or `Path not found`** (unsure of the exact wording): the folder path is wrong. Copy it from File Explorer's address bar and try again.
+> - **The window** can be closed once it's back at the prompt.
 
 ---
 
@@ -120,7 +127,7 @@ To delete an output and redo it, delete the file in `OUT` and run the script aga
 
 Pillow lives in a Python virtual environment (venv), a private copy of Python for your scripts. [Python and Node Tool Environments](https://github.com/ImmuneMoon/Python-and-Node-Tool-Environments#5-create-a-virtual-environment) explains venvs in more detail, and its [Section 10](https://github.com/ImmuneMoon/Python-and-Node-Tool-Environments#10-a-layout-for-personal-tools) shows a folder layout for tools like these.
 
-1. Open **PowerShell** and make a folder with a venv:
+1. Open **PowerShell** (press the **Windows key**, type `powershell`, and press **Enter**) and make a folder with a venv:
    ```powershell
    mkdir C:\Tools\image-jobs
    cd C:\Tools\image-jobs
@@ -128,18 +135,38 @@ Pillow lives in a Python virtual environment (venv), a private copy of Python fo
    .\.venv\Scripts\Activate.ps1
    ```
    If PowerShell refuses to run `Activate.ps1`, see [Python and Node Tool Environments](https://github.com/ImmuneMoon/Python-and-Node-Tool-Environments#7-activate-a-venv-and-the-powershell-script-error), or use `.\.venv\Scripts\python.exe` in place of `python` below.
+   - `mkdir C:\Tools\image-jobs` makes the folder for your scripts.
+   - `cd C:\Tools\image-jobs` moves this window into it.
+   - `py -m venv .venv` makes the venv in a new `.venv` folder inside it. `py` is the Python launcher that comes with Python for Windows.
+   - `.\.venv\Scripts\Activate.ps1` turns the venv on, for this window only.
+   - **Went well:** the prompt starts with `(.venv)`, such as `(.venv) PS C:\Tools\image-jobs>`.
+   - **`The term 'py' is not recognized`:** Python isn't installed yet. [Python and Node Tool Environments](https://github.com/ImmuneMoon/Python-and-Node-Tool-Environments) shows how to install it.
+   - **`An item with the specified name ... already exists`:** the folder is already there. That's fine: run the other three lines.
+   - **The window:** keep it open for steps 2 and 3.
 2. Install Pillow:
    ```powershell
    python -m pip install --upgrade Pillow
    ```
+   `python -m pip` runs pip, Python's package installer, for the venv's own Python. `install --upgrade Pillow` installs Pillow, or updates it if it's already there.
+   - **Went well:** the last line starts `Successfully installed` and names `pillow` with its version. If it was already up to date, you see `Requirement already satisfied` instead.
+   - **`Could not find a version that satisfies the requirement`:** your Python is older or newer than Pillow supports (see below), or there's no internet connection.
+   - **The window:** keep it open.
 3. Check it:
    ```powershell
    python -c "import PIL; print(PIL.__version__)"
    ```
+   `-c` runs the Python in quotes: it loads Pillow (whose code is named `PIL`) and prints its version.
+   - **Went well:** a version number, such as `13.` followed by more digits.
+   - **`ModuleNotFoundError: No module named 'PIL'`:** the venv isn't on (no `(.venv)` at the start of the prompt), or step 2 failed. Run the `Activate.ps1` line from step 1, then step 2 again.
+   - **The window** can be closed. To come back later, open PowerShell, then run `cd C:\Tools\image-jobs` and `.\.venv\Scripts\Activate.ps1` again.
 
 Pillow 13 supports Python 3.11 to 3.15. On macOS and Linux, use `python3 -m venv .venv` and `source .venv/bin/activate`. The PyPI name is exactly `Pillow`. [Safer Package Installs with npm and pip](https://github.com/ImmuneMoon/Safer-Package-Installs-npm-and-pip) shows how to check a package before installing it.
 
 Save each script below in `C:\Tools\image-jobs` and run it with the venv on, for example `python resize.py`.
+
+To save a script: press the **Windows key**, type `notepad`, and press **Enter**. Paste the script, and replace each `<your-folder>` in it with your real folder's path. Then choose **File** ▸ **Save as**, go to `C:\Tools\image-jobs`, set **Save as type** to **All files (\*.\*)**, type the name (such as `resize.py`) in **File name**, and click **Save**.
+
+`python resize.py` runs the script with the venv's Python. Run it in a PowerShell window that's in `C:\Tools\image-jobs` with the venv on (`(.venv)` at the start of the prompt).
 
 ---
 
@@ -182,6 +209,12 @@ for src in sorted(SRC.iterdir()):
 - **`ImageOps.exif_transpose`** turns phone photos the right way up. Phones often store photos sideways with a note saying which way to rotate them, and this applies that note.
 - **`LANCZOS`** is a high-quality resampling filter, good for shrinking.
 - To make every image an **exact** size, use `ImageOps.fit(im, (512, 512))`, which crops to fill, or `ImageOps.pad(im, (512, 512))`, which adds borders.
+
+Run it with `python resize.py` (Section 3).
+- **Went well:** a `saved:` line for each image, or `skip (already done):` for ones made on an earlier run, then the prompt comes back. The copies are in the `resized` folder.
+- **A `FileNotFoundError` or `OSError` naming one of your folders:** a path in the script is wrong, or still says `<your-folder>`. Fix it in Notepad, save, and run it again.
+- **`can't open file` ... `No such file or directory`:** this window isn't in `C:\Tools\image-jobs`, or Notepad saved the script as `resize.py.txt`. Run `cd C:\Tools\image-jobs`, or save it again with **Save as type** set to **All files**.
+- **The window** can be closed once the prompt is back, or kept open for the next script.
 
 ### 4.2 Convert formats
 
@@ -226,6 +259,11 @@ with Image.open(r"<your-folder>\output\app.ico") as ico:
 - **Want a hand-drawn 16 × 16?** Small icons can look blurry when shrunk. Pass your own small versions with `append_images=[icon16, icon32]`, and Pillow uses them in place of the shrunk ones, matching them by size.
 - The sizes are stored as PNG inside the `.ico` by default. Add `bitmap_format="bmp"` if an old program needs BMP.
 
+Save it as `make_icon.py` and run `python make_icon.py`.
+- **Went well:** `Sizes inside:` followed by the list of sizes, from `(16, 16)` up to `(256, 256)`.
+- **`FileNotFoundError`:** the script can't find `logo.png`, or the `output` folder doesn't exist yet. This script doesn't make the folder: make it in File Explorer first (right-click inside the parent folder, then **New** ▸ **Folder**).
+- **Fewer sizes than you listed:** the source image is smaller than 256 × 256 (see above).
+
 ### 4.4 Read DDS game textures
 
 **DDS** is the texture format DirectX games use. Pillow reads the common kinds: DXT1, DXT3 and DXT5 (also called BC1 to BC3), BC5, ATI1 and ATI2, many DX10 files, and uncompressed ones. This converts a folder of them to PNG:
@@ -256,17 +294,26 @@ for src in sorted(SRC.glob("*.dds")):
 - Pillow can also **write** DDS: uncompressed, or compressed with `im.save("out.dds", pixel_format="DXT5")` (also `DXT1`, `DXT3`, `BC2`, `BC3` and `BC5`, from Pillow 11.2.1).
 - Game textures are usually someone else's artwork. Converting them for your own modding or reference is one thing. Redistributing them is another, so check the game's terms.
 
+Save it as `dds_to_png.py` and run `python dds_to_png.py`.
+- **Went well:** one line per texture with its name, size and mode, such as `(512, 512) RGBA`, and the PNG copies in `textures-png`. Textures converted on an earlier run are skipped without a line.
+- **`FAILED:`** followed by a name and an error: Pillow can't read that texture. The others still convert. Try the failed ones in GIMP.
+
 ---
 
 ## 5. GIMP 3: Running Without a Window
 
 ### 5.1 Find gimp-console
 
-GIMP comes with a second program, **gimp-console**, that runs without any window. On Windows it's in the `bin` folder of your GIMP install, usually `C:\Program Files\GIMP 3\bin`. The file name may include the version, such as `gimp-console-3.exe` or `gimp-console-3.2.exe`, so look first:
+GIMP comes with a second program, **gimp-console**, that runs without any window. On Windows it's in the `bin` folder of your GIMP install, usually `C:\Program Files\GIMP 3\bin`. The file name may include the version, such as `gimp-console-3.exe` or `gimp-console-3.2.exe`, so look first. Open PowerShell (press the **Windows key**, type `powershell`, and press **Enter**) and run:
 
 ```powershell
 dir "C:\Program Files\GIMP 3\bin\gimp-console*"
 ```
+
+`dir` lists the files in that folder whose names start with `gimp-console`. The `*` stands for anything after it.
+- **Went well:** a list with a **Name** column showing one or more `gimp-console` files ending in `.exe`. Note the full name.
+- **`Cannot find path ... because it does not exist`:** GIMP is installed somewhere else, or not installed. GIMP's download page is at gimp.org. If it's installed elsewhere, open its install folder in File Explorer and look in its `bin` folder.
+- **The window:** keep it open for the next step.
 
 Then keep its path in a variable for the rest of the PowerShell session, using the name you found:
 
@@ -276,6 +323,11 @@ $gimp = 'C:\Program Files\GIMP 3\bin\gimp-console-3.exe'
 ```
 
 The `&` tells PowerShell to run the program whose path is in quotes. On Linux, the command is usually `gimp-console-3` or `gimp-console`, depending on the package.
+
+`$gimp = '...'` keeps the path in a variable for this window only, forgotten when it closes. `--version` asks GIMP for its version.
+- **Went well:** a line with GIMP's version number, such as `3.2.` followed by more digits (unsure of the words around it).
+- **`is not recognized as the name of a cmdlet`:** the file name in the first line doesn't match what `dir` showed. Fix it and run both lines again.
+- **The window:** keep it open for Sections 5 to 7. If you close it, open PowerShell again and run the `$gimp = ...` line before any other GIMP command.
 
 ### 5.2 The options you need
 
@@ -293,9 +345,15 @@ A quick test:
 & $gimp -i --batch-interpreter=python-fu-eval -b "print(Gimp.version())" --quit
 ```
 
+This runs GIMP without a window, with Python as the batch language, runs one line of Python that prints GIMP's version, and quits.
+
 `Gimp`, `Gio` and a few other modules are already loaded for batch code. When a batch command works, GIMP prints **batch command executed successfully**. When it fails, GIMP prints **batch command experienced a calling error** (or an execution error) with Python's error message, skips any later `-b` commands, and exits with a non-zero code, so a script that calls GIMP can tell it failed.
 
 GIMP may print a few lines before your output, such as **Welcome to GIMP**, a note that a newer version is out, or warnings about its own plug-ins. They're harmless. The first run can take up to a minute while GIMP registers its plug-ins; later runs start in a few seconds.
+
+- **Went well:** **batch command executed successfully**, then the prompt comes back. The version number may print above it, though `print` output doesn't show on every system (Section 6).
+- **No batch interpreter specified:** the `--batch-interpreter=python-fu-eval` part is missing or misspelt.
+- **The window:** keep it open.
 
 ### 5.3 Run a script file, and make sure GIMP quits
 
@@ -306,8 +364,15 @@ $job = "exec(open(r'C:\Tools\image-jobs\shrink.py', encoding='utf-8').read())"
 & $gimp -i -c --batch-interpreter=python-fu-eval -b $job --quit
 ```
 
+The first line keeps, in `$job`, one line of Python that reads `shrink.py` and runs it. The second runs GIMP with that line, using the options from Section 5.2. Save `shrink.py` first (Section 6).
+
 - **Put the whole job in one script.** Each `-b` command runs on its own, so a variable made in one isn't there in the next.
 - **`--quit` is what makes GIMP exit.** Without it, gimp-console finishes the job and then sits waiting, and a batch run that calls it in a loop hangs on the first file. In GIMP 2 you'd add `-b "(gimp-quit 0)"`, but that's Script-Fu, so it doesn't work once the interpreter is Python.
+
+After running it:
+- **Went well:** **batch command executed successfully**, then the prompt comes back, and the new files are in the output folder.
+- **batch command experienced a calling error** (or an execution error): read the Python error above it. A `FileNotFoundError` naming `shrink.py` means the script isn't saved at that path.
+- **The window:** don't close it while GIMP is working, because that stops the job. Once the prompt is back, keep it open for the next run.
 
 For unattended runs, add a time limit too, so a stuck job can't block everything after it:
 
@@ -317,7 +382,12 @@ $p = Start-Process $gimp -ArgumentList $argLine -NoNewWindow -PassThru
 if (-not $p.WaitForExit(30 * 60 * 1000)) { $p.Kill(); 'Stopped after 30 minutes' }
 ```
 
-If it still gets stuck, open **Task Manager** and end any `gimp-console` processes left behind.
+- `$argLine` puts all of GIMP's options into one line of text.
+- `Start-Process` starts GIMP. `-NoNewWindow` keeps its messages in this window, and `-PassThru` hands back the running program, kept in `$p`.
+- `WaitForExit(30 * 60 * 1000)` waits up to 30 minutes (the number is in thousandths of a second). If GIMP hasn't finished by then, `Kill()` stops it and the window prints **Stopped after 30 minutes**.
+- **Went well:** GIMP's messages, ending in **batch command executed successfully**, then the prompt, with no **Stopped** line.
+
+If it still gets stuck, open **Task Manager** and end any `gimp-console` processes left behind. To open it, press **Ctrl+Shift+Esc**. On its **Details** page, right-click each `gimp-console` entry and choose **End task**.
 
 ### 5.4 GIMP 2 scripts won't work as they are
 
@@ -336,7 +406,7 @@ Tutorials and scripts written for GIMP 2 won't run in GIMP 3 without changes. Th
 
 ## 6. GIMP 3: A Python-Fu Script
 
-This script opens every PNG in a folder, scales it to half size, exports a PNG copy and saves an `.xcf` copy. Save it as `C:\Tools\image-jobs\shrink.py` and run it as in Section 5.3.
+This script opens every PNG in a folder, scales it to half size, exports a PNG copy and saves an `.xcf` copy. Save it as `C:\Tools\image-jobs\shrink.py` (with Notepad, as in Section 3) and run it as in Section 5.3.
 
 ```python
 """shrink.py: run inside GIMP 3 with python-fu-eval. Halves every PNG."""
@@ -374,7 +444,7 @@ How it works:
 
 `print` output may or may not show in the terminal, depending on your system. The real check is the output folder.
 
-> **Test your code in GIMP first.** Open GIMP normally, then **Filters** ▸ **Development** ▸ **Python-Fu** ▸ **Python Console**. You can try each line on an open image and see errors straight away.
+> **Test your code in GIMP first.** Open GIMP normally (press the **Windows key**, type `GIMP`, and press **Enter**), then **Filters** ▸ **Development** ▸ **Python-Fu** ▸ **Python Console**. You can try each line on an open image and see errors straight away.
 
 ---
 
@@ -422,13 +492,17 @@ image.delete()
 - **`insert_layer(layer, None, 0)`**: `None` means "not inside a layer group", and `0` puts it at the top of the stack. Since each new layer goes on top, list `ORDER` from bottom to top.
 - **The preview** is made from a duplicate, with its visible layers merged, so the `.xcf` keeps all its layers. A PNG can't hold layers.
 
+Save it as `C:\Tools\image-jobs\build_layers.py` and run it as in Section 5.3, with `build_layers.py` in place of `shrink.py` in the `$job` line.
+- **Went well:** **batch command executed successfully**, and `map.xcf` and `map-preview.png` appear in the output folder.
+- **A calling error that names one of the part files** (unsure of the exact message): a name in `ORDER` doesn't match a `.png` in the `parts` folder.
+
 ---
 
 ## 8. Blender: Running in the Background
 
 ### 8.1 Find blender.exe
 
-Blender's installer usually puts it in `C:\Program Files\Blender Foundation\Blender <version>\`. Steam and Microsoft Store installs live elsewhere. In PowerShell:
+Blender's installer usually puts it in `C:\Program Files\Blender Foundation\Blender <version>\`. Steam and Microsoft Store installs live elsewhere. In PowerShell (press the **Windows key**, type `powershell`, and press **Enter**, or use the window from Section 5):
 
 ```powershell
 $blender = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
@@ -436,6 +510,11 @@ $blender = 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
 ```
 
 On macOS, the program is inside the app: `/Applications/Blender.app/Contents/MacOS/Blender`. On Linux, it's usually just `blender`.
+
+`$blender = '...'` keeps the path in a variable for this window only. Change `5.2` to your version: open `C:\Program Files\Blender Foundation` in File Explorer to see the folder's name. `--version` asks Blender for its version.
+- **Went well:** the first line is `Blender` followed by the version number, then a few lines of build details.
+- **`is not recognized as the name of a cmdlet`:** the path is wrong. Check the folder's name, or find where your Steam or Microsoft Store copy is. Blender's installer is at blender.org.
+- **The window:** keep it open for Sections 8 to 10. If you close it, run the `$blender = ...` line again in the new window.
 
 ### 8.2 The options you need
 
@@ -479,6 +558,11 @@ $scene = '<your-folder>\scene.blend'
 
 Always give `-o`. Without it, Blender saves to the output path stored in the `.blend` file, which in a new file is `/tmp\`. On Windows that means `C:\tmp`, not the folder your file is in. The format also comes from the file (PNG unless someone changed it), so add `-F PNG` before `-f` if you're not sure. The device can be `CPU`, `CUDA`, `OPTIX`, `HIP`, `ONEAPI` or `METAL`, and adding `+CPU` (such as `CUDA+CPU`) uses both. Rendering never changes the `.blend` file itself.
 
+`$scene = '...'` keeps the `.blend` file's path in a variable, for this window only. After each render command:
+- **Went well:** Blender prints its progress, a line starting `Saved:` with each image's path, then a line saying Blender quit, and the prompt comes back (unsure of the exact lines).
+- **An error saying the `.blend` file can't be found or read:** the path after `-b` is wrong, or still says `<your-folder>`.
+- **The window:** keep it open until the prompt comes back. Closing it stops the render.
+
 ### 8.4 Run Python
 
 A one-line check:
@@ -486,6 +570,8 @@ A one-line check:
 ```powershell
 & $blender -b --python-expr "import bpy; print(bpy.app.version_string)"
 ```
+
+`--python-expr` runs the Python in quotes. `import bpy` loads Blender's own Python module, and the rest prints Blender's version. **Went well:** the version number, such as `5.2.` followed by more, among Blender's own start-up lines.
 
 This runs a script on a file and passes the script its own arguments after `--`. Run it from the folder that holds the script, or give `-P` the script's full path:
 
@@ -495,6 +581,12 @@ $scene = '<your-folder>\model.blend'
 $out = '<your-folder>\renders'
 & $blender -b $scene --python-exit-code 1 -P render_cameras.py -- $out
 ```
+
+- `cd C:\Tools\image-jobs` moves this window into the scripts folder, so `-P render_cameras.py` finds the script. Save `render_cameras.py` there first (Section 9).
+- `$scene` and `$out` keep the `.blend` file's path and the folder for the renders. `$out` comes after `--`, so it's passed to the script.
+- **Went well:** a `rendered:` line for each camera, with its name, then the prompt. The renders folder holds one PNG per camera, named after it.
+- **This scene has no cameras:** add a camera to the scene in Blender and save it, or use another `.blend` file.
+- **The window:** keep it open until the prompt comes back. Closing it stops the render.
 
 ---
 
@@ -558,6 +650,11 @@ $new = '<your-folder>\model.blend'
 & $blender -b --python-exit-code 1 -P import_obj.py -- $model $new
 ```
 
+Save `import_obj.py` in `C:\Tools\image-jobs` first, and run this in a window that's in that folder (`cd C:\Tools\image-jobs`). `$model` and `$new` keep the model's path and the new `.blend` file's path. Both come after `--`, so they're passed to the script.
+- **Went well:** the prompt comes back with no Python error, and the new `.blend` file is there. Open it in Blender to check the model.
+- **`... already exists; choose a new name`:** run the `$new` line with a new name, then the last line again.
+- **The window** can be closed once the prompt is back.
+
 `read_homefile(use_empty=True)` starts from an empty scene, without the default cube, camera and light. Other formats have their own import operators, and add-ons can add more (Section 10).
 
 ---
@@ -574,12 +671,18 @@ An **extension** is a `.zip` with a `blender_manifest.toml` file inside. Most ad
    ```powershell
    & $blender -c extension repo-list
    ```
+   `-c extension repo-list` lists the places Blender keeps extensions, each with an ID.
+   - **Went well:** a list of repositories with their IDs. The local one for your own files is usually `user_default` (unsure of the list's exact layout).
+   - **The window:** keep it open for step 2.
 2. Install the `.zip` into it, and turn it on with `-e`:
    ```powershell
    & $blender -c extension install-file -r <repo-id> -e "<your-folder>\addon.zip"
    ```
+   Replace `<repo-id>` with the ID from step 1. `install-file` installs the add-on from a `.zip`, `-r` picks the repository, and `-e` turns it on.
+   - **Went well:** the prompt comes back with no error (unsure of the exact lines it prints), and the add-on is listed in Blender under **Edit** ▸ **Preferences** ▸ **Add-ons**.
+   - **The window** can be closed once the prompt is back.
 
-`-c` (`--command`) runs Blender's command-line tools, and implies background mode. In Blender itself, the same thing is **Edit** ▸ **Preferences** ▸ **Get Extensions**, then **Install from Disk** in the drop-down menu at the top right.
+`-c` (`--command`) runs Blender's command-line tools, and implies background mode. In Blender itself (press the **Windows key**, type `Blender`, and press **Enter**), the same thing is **Edit** ▸ **Preferences** ▸ **Get Extensions**, then **Install from Disk** in the drop-down menu at the top right.
 
 ### 10.2 Legacy add-ons
 
@@ -598,7 +701,12 @@ bpy.ops.wm.save_userpref()
 & $blender -b --python-exit-code 1 -P install_addon.py
 ```
 
-`module` is the add-on's folder or file name, without `.py` or `.zip`. Open **Preferences** ▸ **Add-ons** afterwards to check it's listed and ticked.
+Save `install_addon.py` in `C:\Tools\image-jobs`, change the `.zip` path and `my_addon` to your add-on's, and run the command in a window that's in that folder. `save_userpref()` saves Blender's preferences, so the add-on stays on.
+- **Went well:** the prompt comes back with no `Traceback` or `Error` lines.
+- **Error lines starting `Traceback`:** read the last line. Often the `.zip` path or the `module` name is wrong.
+- **The window** can be closed once the prompt is back.
+
+`module` is the add-on's folder or file name, without `.py` or `.zip`. In Blender, open **Edit** ▸ **Preferences** ▸ **Add-ons** afterwards to check it's listed and ticked.
 
 ### 10.3 Turning an add-on on for one run
 
@@ -607,6 +715,8 @@ To use an installed add-on in a background job without changing your preferences
 ```powershell
 & $blender -b --addons my_addon $scene -P render_cameras.py -- $out
 ```
+
+This uses `$scene` and `$out` from Section 8.4, so in a new window run those lines (and the `$blender` line) first. The output and the window are as in Section 8.4.
 
 The add-on is on for that run only, and your saved preferences don't change. For a legacy add-on, the name is its folder or file name, as in Section 10.2. For an **extension**, it's `bl_ext.<repo-id>.<id>`, where `<id>` is the `id` in its `blender_manifest.toml`, such as `bl_ext.user_default.my_extension`.
 
