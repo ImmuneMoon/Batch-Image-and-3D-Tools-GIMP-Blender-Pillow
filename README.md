@@ -243,17 +243,21 @@ A Windows icon file holds the same picture at several sizes, so it looks sharp e
 
 ```python
 """make_icon.py: build a multi-size Windows icon from one square PNG."""
+from pathlib import Path
 from PIL import Image
 
 SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+OUT = Path(r"<your-folder>\output")
+OUT.mkdir(parents=True, exist_ok=True)  # make the output folder if it isn't there yet
 
 with Image.open(r"<your-folder>\logo.png") as im:
-    im.convert("RGBA").save(r"<your-folder>\output\app.ico", sizes=SIZES)
+    im.convert("RGBA").save(OUT / "app.ico", sizes=SIZES)
 
-with Image.open(r"<your-folder>\output\app.ico") as ico:
+with Image.open(OUT / "app.ico") as ico:
     print("Sizes inside:", sorted(ico.info["sizes"]))
 ```
 
+- **`OUT.mkdir(...)`** makes the `output` folder if it doesn't exist yet. `parents=True` makes any missing folders above it too, and `exist_ok=True` means it's fine if the folder is already there.
 - **`sizes`** lists the sizes to include. The list above is also Pillow's default, so `sizes` is optional here, but writing it out makes the result clear.
 - **Start from a square image of at least 256 × 256.** Pillow skips any size bigger than the original or bigger than 256. Make a non-square image square first with `ImageOps.pad`.
 - **Want a hand-drawn 16 × 16?** Small icons can look blurry when shrunk. Pass your own small versions with `append_images=[icon16, icon32]`, and Pillow uses them in place of the shrunk ones, matching them by size.
@@ -261,7 +265,7 @@ with Image.open(r"<your-folder>\output\app.ico") as ico:
 
 Save it as `make_icon.py` and run `python make_icon.py`.
 - **Went well:** `Sizes inside:` followed by the list of sizes, from `(16, 16)` up to `(256, 256)`.
-- **`FileNotFoundError`:** the script can't find `logo.png`, or the `output` folder doesn't exist yet. This script doesn't make the folder: make it in File Explorer first (right-click inside the parent folder, then **New** ▸ **Folder**).
+- **`FileNotFoundError`:** the script can't find `logo.png`. Check that it's in `<your-folder>` and that its name matches exactly, including `.png`.
 - **Fewer sizes than you listed:** the source image is smaller than 256 × 256 (see above).
 
 ### 4.4 Read DDS game textures
